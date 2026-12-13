@@ -449,7 +449,7 @@ void I_Error (char *error, ...)
                                         message,
                                         NULL);
     }
-#else
+#elif !defined(KINDLE_APPS)
     {
         ZenityErrorBox(msgbuf);
     }
@@ -459,6 +459,9 @@ void I_Error (char *error, ...)
 #if ORIGCODE
     SDL_Quit();
 
+    exit(-1);
+#elif defined(KINDLE_APPS)
+    // Exit so atexit() restores the screen and the launcher can bring KOReader back.
     exit(-1);
 #else
     while (true)

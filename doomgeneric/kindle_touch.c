@@ -45,6 +45,9 @@ bool kindle_touch_open(void)
             fd = device;
             slotted = multitouch && ioctl(fd, EVIOCGABS(ABS_MT_SLOT), &slots) == 0;
             slot = slotted ? slots.value : 0;
+            /* Keep taps away from the stock UI; closing the fd releases the grab. */
+            if (ioctl(fd, EVIOCGRAB, 1) != 0)
+                fprintf(stderr, "Touch input: could not grab the device\n");
             fprintf(stderr, "Touch input: %s (%s)\n", path,
                     slotted ? "slots" : multitouch ? "packets" : "single touch");
             return true;
