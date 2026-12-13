@@ -4,8 +4,12 @@
 #include <stdlib.h>
 #include <stdint.h>
 
+#ifndef DOOMGENERIC_RESX
 #define DOOMGENERIC_RESX 640
+#endif
+#ifndef DOOMGENERIC_RESY
 #define DOOMGENERIC_RESY 400
+#endif
 
 
 extern uint32_t* DG_ScreenBuffer;

@@ -259,7 +259,8 @@ void I_Quit (void)
 
 #if ORIGCODE
     SDL_Quit();
-
+#endif
+#if ORIGCODE || defined(KINDLE_APPS)
     exit(0);
 #endif
 }

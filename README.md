@@ -1,71 +1,79 @@
-# Kindle Touch Doom
+# DOOM for Kindle and KOReader
 
-Doom port for touchscreen Kindles, based on [doomgeneric](https://github.com/ozkl/doomgeneric).
+Play DOOM, DOOM II or Freedoom on the 600×800 Kindle Basic (8th generation, KT3). The companion [DOOM app for KOReader](https://github.com/u0f/koreader-apps) opens the game from **Apps** and restarts the existing `koreader_autostart` job on exit. The reference firmware is 5.16.2.1.1. It uses the armel build.
 
-For discussions, see [this thread on the MobileRead forums](https://www.mobileread.com/forums/showthread.php?p=4313126), or join my Discord:
+## Install
 
-[![Join the Discord Server](https://img.shields.io/discord/252874887113342976?logo=discord)](https://www.himbeer.me/discord)
+1. Install **DOOM** from **Apps → Add apps** in KOReader. For a manual install, copy `kappdoom.koplugin` to `koreader/plugins/` and restart KOReader.
+2. Open **Apps → DOOM**, then tap **Download game engine**. The app checks the asset's size and SHA-256 from the [release](https://github.com/u0f/kindle-doom/releases/tag/v1.0.0) over HTTPS. For an offline install, copy the verified `kindle-doom-armel` asset to `/mnt/us/koreader/data/kappdoom/` and run `chmod 755 /mnt/us/koreader/data/kappdoom/kindle-doom-armel`.
+3. Copy your own `doom.wad` or `doom2.wad` to `/mnt/us/documents/doom/` or `/mnt/us/doom/`. Alternatively, download [Freedoom Phase 1+2](https://freedoom.github.io/download.html) and copy `freedoom1.wad`, `freedoom2.wad` and the archive's `COPYING.txt` into that folder. Commercial WADs are purchased separately and are never included in the repository or release.
+4. Tap **Play** for the WAD you want. The app lists commercial IWADs first. When run directly without `-iwad`, the engine tries `doom.wad`, `doom2.wad`, `freedoom1.wad`, then `freedoom2.wad` in the same two folders. It shows a message if none is readable.
 
-![Doom running on Kindle](screenshots/kindle.png)
+Game settings and saves live under `/mnt/us/koreader/data/kappdoom/games/`, in a separate folder for each WAD name. Use lowercase WAD filenames.
 
-## Compatibility
+## Controls
 
-- Only tested on [KT3](https://wiki.mobileread.com/wiki/Kindle_Serial_Numbers)
-- Should work on other [KT](https://wiki.mobileread.com/wiki/Kindle_Serial_Numbers) models [with the same 600 × 800 screen](https://en.wikipedia.org/wiki/Amazon_Kindle#Specifications)
-- Will currently not work on the higher-res Paperwhite models
+| Screen area | Controls |
+|---|---|
+| Top | **MENU** (Esc), **MAP**, **NEXT** weapon, **EXIT** with confirmation |
+| Bottom left | **UP** and **DOWN** move, **LEFT** and **RIGHT** turn, **STEP L** and **STEP R** strafe |
+| Bottom right | **FIRE**, **USE** for doors and switches, **OK** (Enter), **YES** and **NO** for Doom menu prompts |
 
-## Installation Instructions
+To leave from Doom's own menu, tap **MENU**, navigate to **Quit Game** with the pad, then tap **OK** and **YES**. The engine saves and restores the framebuffer with a full GC16 refresh on normal exit. Gameplay uses ordered black-and-white dithering and partial DU updates. The build has no audio.
 
-1. [Jailbreak](https://www.mobileread.com/forums/showthread.php?t=320564) your Kindle
-2. Install the [KUAL](https://www.mobileread.com/forums/showthread.php?t=203326) extension by unzipping the [GitHub release](https://github.com/HimbeersaftLP/kindle-touch-doom/releases) into the `extensions` folder on your Kindle.
-    - for Kindle firmware versions below 5.16.3, choose the release with `armel` in the file name
-    - for Kindle firmware versions 5.16.3 and above, choose the release with `armhf` in the file name
-3. Put your `doom.wad` into the folder of this extension.
-4. Launch using KUAL
-5. To exit, press the `ESC` on-screen button, select "Quit Game", then `Enter`, then `Y` (see below for the button locations)
+## Build from Windows
 
-### Controls
+Install Python 3.10+ and [Zig 0.15.2 for Windows](https://ziglang.org/download/0.15.2/). Extract Zig and place its directory on your `PATH`. From PowerShell:
 
-![Controls for Doom running on Kindle](screenshots/controls.png)
+```powershell
+git clone https://github.com/u0f/kindle-doom.git
+Set-Location kindle-doom
+git checkout v1.0.0
+zig version
+py build.py all
+Get-FileHash -Algorithm SHA256 -LiteralPath 'dist/kindle-doom-armel','dist/kindle-doom-armhf'
+```
 
-## Compilation Instructions
+Use `py build.py armel` for the KT3 on 5.16.2.1.1. The script builds a static musl executable and an accompanying `.sha256` file for each requested ABI in `dist/`. The standalone armhf asset is a separate build for testing newer firmware. Device compatibility has to be checked on the target Kindle.
 
-### Compile for Kindle
+### WSL
 
-In the `toolchain` directory is a Dockerfile that can be used to build a toolchain based on the [KMC Kindle SDK](https://github.com/KindleModding/kindle-sdk) and the [KOReader cross-compile toolchains](https://github.com/koreader/koxtoolchain), inspired by the [Kindle Modding Wiki tutorial](https://kindlemodding.org/kindle-dev/gtk-tutorial/prerequisites.html).
+Docker was unavailable on the build PC. The Windows commands above work without it. To build under Ubuntu in WSL, install WSL from PowerShell with `wsl --install -d Ubuntu`. Then run in Ubuntu on x86-64:
 
-It can be used like this:
+```sh
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl file binutils git python3 xz-utils
+curl -fLO https://ziglang.org/download/0.15.2/zig-x86_64-linux-0.15.2.tar.xz
+tar -xf zig-x86_64-linux-0.15.2.tar.xz
+zig_path="$PWD/zig-x86_64-linux-0.15.2/zig"
+git clone https://github.com/u0f/kindle-doom.git
+cd kindle-doom
+git checkout v1.0.0
+python3 build.py --zig "$zig_path" all
+file dist/kindle-doom-armel dist/kindle-doom-armhf
+readelf -h -A dist/kindle-doom-armel dist/kindle-doom-armhf
+(cd dist && sha256sum -c kindle-doom-armel.sha256 kindle-doom-armhf.sha256)
+```
 
-1. Build the Docker image:
-    - For Kindle firmware versions below 5.16.3:
-        - `docker build ./toolchain -t "himbeer/kindle-touch-doom" --build-arg "SDK_TARGET=kindlepw2"`
-    - or for Kindle firmware versions 5.16.3 and above:
-        - `docker build ./toolchain -t "himbeer/kindle-touch-doom" --build-arg "SDK_TARGET=kindlehf"`
-    - (you only need to do this once, it will take over 10 minutes)
-2. Use the Docker image to build the source code of this project:
-    - `docker run --rm -v ./doomgeneric:/source "himbeer/kindle-touch-doom" -c "cd /source && make clean && make"`
+Both files should be static 32-bit ARM EABI5 ELF executables. Expect flags `0x5000200` for armel and `0x5000400` plus `Tag_ABI_VFP_args: VFP registers` for armhf.
 
-Or alternatively, run `./toolchain/docker-build.sh`. The SDK target can be defined using the first parameter. `kindlepw2` is the default. If you are using firmware 5.16.3 or above, then run `./toolchain/docker-build.sh kindlehf`.
+## Device checks
 
-The output binary will now be at the path `./doomgeneric/doomgeneric_kindle` and can be copied to your Kindle.
+1. In **Apps → DOOM**, verify the English and Spanish screens, with and without SimpleUI. Tap the download button once and verify **Play** activates only after the download.
+2. Check the missing-WAD message and then verify that the WADs you copied appear and boot. Check portrait orientation, movement, fire, use, strafe, next weapon, map and menu.
+3. Exit once through Doom's menu. Relaunch, cancel one **EXIT** prompt, and then confirm it. Confirm KOReader returns and the screen clears. Check `/mnt/us/koreader/data/kappdoom/launch.log` for each game exit status.
+4. To simulate a game crash, from a shell that remains available while KOReader stops, run `kill -KILL "$(cat /mnt/us/koreader/data/kappdoom/doom.pid)"` while the game is running. If the KOReader SSH server stops with it, schedule the kill before tapping **Play** using the following delayed command:
 
-To use it in the KUAL extension, rename it to `doom` and copy it into the directory `./kual_extension` like so: `mv doomgeneric/doomgeneric_kindle kual_extension/doom`. Then copy the entire `kual_extension` directory into the `extensions` directory of your jailbroken Kindle and name it `Doom`.
+   ```sh
+   nohup sh -c 'i=0; p=/mnt/us/koreader/data/kappdoom/doom.pid
+   while [ ! -s "$p" ] && [ "$i" -lt 30 ]; do sleep 1; i=$((i + 1)); done
+   if [ -s "$p" ]; then sleep 5; kill -KILL "$(cat "$p")"; fi' </dev/null >/dev/null 2>&1 &
+   ```
 
-### Compile for PC
+   Confirm that KOReader restarts and the log records a signal exit, normally status 137.
 
-In order to make debugging easier, there is a PC version that opens two windows to simulate the Kindle screen.
+## Credits and license
 
-It can be built using the Makefile.pc like this: `make -f Makefile.pc clean && make -f Makefile.pc`
+This fork keeps the history and [GPL-2.0 license](LICENSE) of [HimbeersaftLP's Kindle Touch Doom](https://github.com/HimbeersaftLP/kindle-touch-doom), which documents tests on the KT3. [kbarni's fork](https://github.com/kbarni/kindle-touch-doom) retains the same license and adds a faster display path, support for larger screens and Bluetooth audio. The original port is the base here because the KT3 is its reference device and its silent engine is sufficient for it.
 
-Then it can be launched like this: `./doomgeneric -iwad your_wad_file.wad -scaling 2`
-
-You should now see two windows like this:
-
-<img src="screenshots/pc_windows.png" alt="Two windows, one with the dithered Kindle framebuffer and one with the plain Doom framebuffer" width="800">
-
-## Credits
-
-- Doomgeneric: [ozkl on GitHub](https://github.com/ozkl/doomgeneric)
-- Framebuffer Display & Dithering Code: [geekmaster on the MobileRead Forums](https://www.mobileread.com/forums/showthread.php?t=177455)
-- C Compiler Toolchain: [KMC Kindle SDK](https://github.com/KindleModding/kindle-sdk) & [KOReader cross-compile toolchains](https://github.com/koreader/koxtoolchain)
-- Finger Icon: [inspire-studio on Pixabay](https://pixabay.com/vectors/touch-digital-icon-finger-press-6602643/)
+The engine originated at id Software and was adapted for portable backends by [ozkl and the doomgeneric contributors](https://github.com/ozkl/doomgeneric). The ordered dither is based on [geekmaster's gmplay and raw2gmv](https://www.mobileread.com/forums/showthread.php?t=177455), distributed under the MIT license. Thanks to the KOReader contributors for documenting the Kindle display and input interfaces. Freedoom and its data use their own BSD-style license.
