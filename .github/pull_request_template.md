@@ -17,4 +17,4 @@ Write "No visible change" only when nothing on screen changes. -->
 - [ ] One feature or one fix in this PR
 - [ ] Tests added or updated for the change
 - [ ] `python build.py all` passes locally
-- [ ] README.md and README.es.md updated if behavior or setup changed
+- [ ] README.md updated if behavior or setup changed

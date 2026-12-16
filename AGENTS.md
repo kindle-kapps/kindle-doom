@@ -19,7 +19,7 @@ Doom for touch Kindles: [doomgeneric](doomgeneric/) with a Kindle framebuffer an
 
 1. Work on a branch (`feat/...`, `fix/...`), one feature or one fix per pull request.
 2. Add or update tests for what you change. CI builds both ABIs with `build.py`; when you add logic that can run on the host (input mapping, scaling), add a C test for it and a step that runs it in `.github/workflows/ci.yml`. A pull request that adds behavior without a test is not finished.
-3. Run the checks locally before pushing: `python build.py all`. CI runs the same checks on every pull request.
+3. Run the checks locally before pushing: `python build.py all` (add `--zig PATH` if Zig 0.15.2 is not on your `PATH`, as in the WSL setup in README.md). CI runs the same checks on every pull request.
 4. Open the pull request with the template in `.github/pull_request_template.md` and fill every section:
    - **What and why**: what changes and why, linking the issue (`Closes #12`).
    - **Screenshots**: before/after captures of everything visible you add or change (photo or fbgrab of the Kindle screen). Write "No visible change" only when nothing on screen changes. Never invent or reuse unrelated captures: if you cannot take them, say so in the pull request and ask the human to add them.
